@@ -109,7 +109,7 @@
         </div>
     </div>
 
-    <!-- Record Information Column (Session Tracking) - Full Width (Photo removed) -->
+    <!-- Record Information Column (Session Tracking) - Full Width -->
     <div class="row">
         <div class="col-md-12">
             <div class="card mb-4">
@@ -300,25 +300,43 @@
                             <th>Dose</th>
                             <th>Date Given</th>
                             <th>Next Due</th>
-                            <th>Vet</th>
+                            <th>Status</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for vacc in vaccinations %}
-                        <tr>
+                        <tr {% if not vacc.is_completed and vacc.next_due_date < today %}class="table-danger"{% elif not vacc.is_completed %}class="table-warning"{% endif %}>
                             <td>{{ vacc.vaccine_name }}</td>
-                            <td>Dose {{ vacc.dose_no }}<</td>
-                            <td>{{ vacc.vaccination_date }}<</td>
-                            <td>{{ vacc.next_due_date }}<</td>
-                            <td>{{ vacc.vet.full_name|default:"Unknown" }}<</td>
+                            <td>Dose {{ vacc.dose_no }}</td>
+                            <td>{{ vacc.vaccination_date }}</td>
+                            <td>{{ vacc.next_due_date }}</td>
                             <td>
+                                {% if vacc.is_completed %}
+                                    <span class="badge bg-success">✓ Completed</span>
+                                {% elif vacc.next_due_date < today %}
+                                    <span class="badge bg-danger">Overdue!</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if not vacc.is_completed %}
+                                <form method="post"
+                                      action="{% url 'mark_vaccination_completed' vacc.vaccination_id %}"
+                                      style="display: inline;"
+                                      onsubmit="return confirm('Mark {{ vacc.vaccine_name }} as completed for {{ pet.name }}?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="fas fa-check"></i> Complete
+                                    </button>
+                                </form>
+                                {% endif %}
+
                                 {% if not is_vet %}
                                 <a href="{% url 'vaccination_delete' vacc.vaccination_id %}" class="btn btn-sm btn-danger" onclick="return confirm('Delete this vaccination record?')">
                                     <i class="fas fa-trash"></i> Delete
                                 </a>
-                                {% else %}
-                                <span class="text-muted">View only</span>
                                 {% endif %}
                             </td>
                         </tr>

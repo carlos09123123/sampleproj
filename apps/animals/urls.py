@@ -26,7 +26,6 @@ urlpatterns = [
     # Vaccination URLs
     path('<int:pet_id>/vaccination/add/', views.vaccination_add, name='vaccination_add'),
     path('vaccination/<int:pk>/delete/', views.vaccination_delete, name='vaccination_delete'),
-    path('vaccination-reminders/', views.vaccination_reminders, name='vaccination_reminders'),
     path('vaccination/<int:pk>/complete/', views.mark_vaccination_completed, name='mark_vaccination_completed'),
 
     # Veterinary URLs

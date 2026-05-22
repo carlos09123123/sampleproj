@@ -64,7 +64,8 @@ def pet_detail(request, pk):
         'medical_records': medical_records,
         'vaccinations': vaccinations,
         'is_vet': is_vet,
-        'user_role': request.user.role
+        'user_role': request.user.role,
+        'today': date.today(),
     })
 
 
@@ -408,14 +409,31 @@ def vaccination_add(request, pet_id):
 
     if request.method == 'POST':
         vet_id = request.POST.get('vet_id')
-        Vaccination.objects.create(
+
+        # Debug print to see what's being submitted
+        print(f"=== VACCINATION ADD DEBUG ===")
+        print(f"Pet ID: {pet_id}")
+        print(f"Vet ID from POST: {vet_id}")
+        print(f"Vaccine Name: {request.POST.get('vaccine_name')}")
+        print(f"Dose No: {request.POST.get('dose_no')}")
+        print(f"Vaccination Date: {request.POST.get('vaccination_date')}")
+        print(f"Next Due Date: {request.POST.get('next_due_date')}")
+
+        # Create vaccination with vet_id properly handled
+        vaccination = Vaccination.objects.create(
             pet=pet,
-            vet_id=vet_id if vet_id else None,
+            vet_id=vet_id if vet_id and vet_id != '' else None,
             vaccine_name=request.POST.get('vaccine_name'),
             dose_no=request.POST.get('dose_no'),
             vaccination_date=request.POST.get('vaccination_date'),
             next_due_date=request.POST.get('next_due_date'),
         )
+
+        print(f"Created Vaccination ID: {vaccination.vaccination_id}")
+        print(f"Associated Vet ID: {vaccination.vet_id}")
+        if vaccination.vet:
+            print(f"Vet Name: {vaccination.vet.full_name}")
+
         pet.vaccination_status = True
         pet.save()
         messages.success(request, 'Vaccination record added successfully!')
@@ -441,48 +459,30 @@ def vaccination_delete(request, pk):
 
 
 @login_required
-def vaccination_reminders(request):
-    permission = get_user_permission(request)
-    if not permission:
-        raise PermissionDenied("You don't have permission to view vaccination reminders.")
-    today = date.today()
-    next_30_days = today + timedelta(days=30)
-    upcoming = Vaccination.objects.filter(
-        next_due_date__gte=today,
-        next_due_date__lte=next_30_days,
-        is_completed=False
-    ).select_related('pet', 'vet').order_by('next_due_date')
-    overdue = Vaccination.objects.filter(
-        next_due_date__lt=today,
-        is_completed=False
-    ).select_related('pet', 'vet').order_by('next_due_date')
-    completed = Vaccination.objects.filter(
-        vaccination_date__gte=today - timedelta(days=30),
-        is_completed=True
-    ).select_related('pet', 'vet').order_by('-vaccination_date')
-    context = {
-        'upcoming_vaccinations': upcoming,
-        'overdue_vaccinations': overdue,
-        'completed_vaccinations': completed,
-        'upcoming_count': upcoming.count(),
-        'overdue_count': overdue.count(),
-        'is_vet': permission == 'vet_access',
-    }
-    return render(request, 'animals/vaccination_reminders.html', context)
-
-
-@login_required
 def mark_vaccination_completed(request, pk):
+    """Mark a vaccination as completed - Returns to previous page"""
     permission = get_user_permission(request)
     if permission not in ['full_access', 'staff_access', 'vet_access']:
         raise PermissionDenied("You don't have permission to update vaccinations.")
+
     vaccination = get_object_or_404(Vaccination, vaccination_id=pk)
+
     if request.method == 'POST':
         vaccination.is_completed = True
         vaccination.save()
-        messages.success(request, f'Vaccination {vaccination.vaccine_name} marked as completed.')
-        return redirect('vaccination_reminders')
-    return render(request, 'animals/mark_vaccination_completed.html', {'vaccination': vaccination})
+
+        # Update pet's vaccination status if all are completed
+        if vaccination.pet.vaccinations.filter(is_completed=False).count() == 0:
+            vaccination.pet.vaccination_status = True
+            vaccination.pet.save()
+
+        messages.success(request, f'✓ {vaccination.vaccine_name} for {vaccination.pet.name} marked as completed!')
+
+        # Redirect back to where the request came from
+        next_url = request.POST.get('next') or request.GET.get('next') or 'pet_detail'
+        return redirect(next_url, pk=vaccination.pet.pet_id)
+
+    return redirect('pet_detail', pk=vaccination.pet.pet_id)
 
 
 # ==================== VETERINARY MANAGEMENT ====================

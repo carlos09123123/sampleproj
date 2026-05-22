@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="fas fa-syringe"></i> Vaccination Reminders</h4>
+                    <div>
+                        <span class="badge bg-warning me-2">Upcoming: {{ upcoming_count }}</span>
+                        <span class="badge bg-danger">Overdue: {{ overdue_count }}</span>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <!-- Nav tabs -->
+                    <ul class="nav nav-tabs" id="vaccinationTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="upcoming-tab" data-bs-toggle="tab" data-bs-target="#upcoming" type="button" role="tab">
+                                Upcoming <span class="badge bg-warning">{{ upcoming_count }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="overdue-tab" data-bs-toggle="tab" data-bs-target="#overdue" type="button" role="tab">
+                                Overdue <span class="badge bg-danger">{{ overdue_count }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="completed-tab" data-bs-toggle="tab" data-bs-target="#completed" type="button" role="tab">
+                                Completed (Last 30 days)
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content mt-3">
+                        <!-- Upcoming Vaccinations Tab -->
+                        <div class="tab-pane fade show active" id="upcoming" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Pet Name</th>
+                                            <th>Vaccine</th>
+                                            <th>Dose</th>
+                                            <th>Due Date</th>
+                                            <th>Days Left</th>
+                                            <th>Vet</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for vacc in upcoming_vaccinations %}
+                                        <tr class="table-warning">
+                                            <td><strong>{{ vacc.pet.name }}</strong></td>
+                                            <td>{{ vacc.vaccine_name }}</td>
+                                            <td>Dose {{ vacc.dose_no }}</td>
+                                            <td>{{ vacc.next_due_date }}</td>
+                                            <td>
+                                                {% with days_left=vacc.next_due_date|timeuntil %}
+                                                    {% if vacc.next_due_date > today %}
+                                                        <span class="badge bg-info">{{ vacc.next_due_date|timeuntil }} left</span>
+                                                    {% else %}
+                                                        <span class="badge bg-warning">Due soon</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>{{ vacc.vet.full_name|default:"Not assigned" }}</td>
+                                            <td>
+                                                <form method="post"
+                                                      action="{% url 'mark_vaccination_completed' vacc.vaccination_id %}"
+                                                      style="display: inline;"
+                                                      onsubmit="return confirm('Mark {{ vacc.vaccine_name }} for {{ vacc.pet.name }} as completed?');">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-success">
+                                                        <i class="fas fa-check"></i> Complete
+                                                    </button>
+                                                </form>
+                                             </td>
+                                         </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">
+                                                No upcoming vaccinations
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Overdue Vaccinations Tab -->
+                        <div class="tab-pane fade" id="overdue" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Pet Name</th>
+                                            <th>Vaccine</th>
+                                            <th>Dose</th>
+                                            <th>Due Date</th>
+                                            <th>Days Overdue</th>
+                                            <th>Vet</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for vacc in overdue_vaccinations %}
+                                        <tr class="table-danger">
+                                            <td><strong>{{ vacc.pet.name }}</strong></td>
+                                            <td>{{ vacc.vaccine_name }}</td>
+                                            <td>Dose {{ vacc.dose_no }}</td>
+                                            <td>{{ vacc.next_due_date }}</td>
+                                            <td>
+                                                {% with days_overdue=today|timesince:vacc.next_due_date %}
+                                                    <span class="badge bg-danger">{{ days_overdue }} overdue</span>
+                                                {% endwith %}
+                                             </td>
+                                            <td>{{ vacc.vet.full_name|default:"Not assigned" }}</td>
+                                            <td>
+                                                <form method="post"
+                                                      action="{% url 'mark_vaccination_completed' vacc.vaccination_id %}"
+                                                      style="display: inline;"
+                                                      onsubmit="return confirm('Mark {{ vacc.vaccine_name }} for {{ vacc.pet.name }} as completed?');">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-success">
+                                                        <i class="fas fa-check"></i> Complete
+                                                    </button>
+                                                </form>
+                                             </td>
+                                         </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">
+                                                No overdue vaccinations
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Completed Vaccinations Tab -->
+                        <div class="tab-pane fade" id="completed" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Pet Name</th>
+                                            <th>Vaccine</th>
+                                            <th>Dose</th>
+                                            <th>Date Given</th>
+                                            <th>Next Due</th>
+                                            <th>Vet</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for vacc in completed_vaccinations %}
+                                        <tr>
+                                            <td><strong>{{ vacc.pet.name }}</strong></td>
+                                            <td>{{ vacc.vaccine_name }}</td>
+                                            <td>Dose {{ vacc.dose_no }}</td>
+                                            <td>{{ vacc.vaccination_date }}</td>
+                                            <td>{{ vacc.next_due_date }}</td>
+                                            <td>{{ vacc.vet.full_name|default:"Not assigned" }}</td>
+                                            <td>
+                                                <span class="badge bg-success">✓ Completed</span>
+                                             </td>
+                                         </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">
+                                                No completed vaccinations in the last 30 days
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .nav-tabs .nav-link {
+        color: #495057;
+    }
+    .nav-tabs .nav-link.active {
+        font-weight: bold;
+    }
+    .table td {
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}

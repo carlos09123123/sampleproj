@@ -1,44 +1,51 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container">
+<div class="container mt-4">
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="card">
-                <div class="card-header">
-                    <h3>Add Vaccination for {{ pet.name }}</h3>
+                <div class="card-header bg-info text-white">
+                    <h4><i class="fas fa-syringe"></i> Add Vaccination for {{ pet.name }}</h4>
                 </div>
                 <div class="card-body">
                     <form method="post">
                         {% csrf_token %}
+
                         <div class="mb-3">
-                            <label class="form-label">Vaccine Name</label>
-                            <input type="text" name="vaccine_name" class="form-control" required>
+                            <label for="vaccine_name" class="form-label">Vaccine Name *</label>
+                            <input type="text" class="form-control" id="vaccine_name" name="vaccine_name" required>
                         </div>
+
                         <div class="mb-3">
-                            <label class="form-label">Dose Number</label>
-                            <input type="number" name="dose_no" class="form-control" required>
+                            <label for="dose_no" class="form-label">Dose Number *</label>
+                            <input type="number" class="form-control" id="dose_no" name="dose_no" min="1" required>
                         </div>
+
                         <div class="mb-3">
-                            <label class="form-label">Vaccination Date</label>
-                            <input type="date" name="vaccination_date" class="form-control" required>
+                            <label for="vaccination_date" class="form-label">Vaccination Date *</label>
+                            <input type="date" class="form-control" id="vaccination_date" name="vaccination_date" required>
                         </div>
+
                         <div class="mb-3">
-                            <label class="form-label">Next Due Date</label>
-                            <input type="date" name="next_due_date" class="form-control" required>
+                            <label for="next_due_date" class="form-label">Next Due Date *</label>
+                            <input type="date" class="form-control" id="next_due_date" name="next_due_date" required>
                         </div>
+
                         <div class="mb-3">
-                            <label class="form-label">Veterinarian</label>
-                            <select name="vet_id" class="form-select">
-                                <option value="">Select Vet (Optional)</option>
+                            <label for="vet_id" class="form-label">Veterinarian</label>
+                            <select class="form-control" id="vet_id" name="vet_id">
+                                <option value="">-- Select Veterinarian (Optional) --</option>
                                 {% for vet in vets %}
-                                <option value="{{ vet.vet_id }}">{{ vet.full_name }}</option>
+                                <option value="{{ vet.vet_id }}">{{ vet.full_name }} - {{ vet.clinic_name }}</option>
                                 {% endfor %}
                             </select>
+                            <small class="text-muted">Select the veterinarian who administered this vaccine</small>
                         </div>
-                        <div class="text-end">
+
+                        <div class="d-flex justify-content-between">
                             <a href="{% url 'pet_detail' pet.pet_id %}" class="btn btn-secondary">Cancel</a>
-                            <button type="submit" class="btn btn-primary">Save Vaccination</button>
+                            <button type="submit" class="btn btn-primary">Add Vaccination</button>
                         </div>
                     </form>
                 </div>
