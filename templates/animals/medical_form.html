@@ -5,41 +5,70 @@
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="card">
-                <div class="card-header">
+                <div class="card-header bg-primary text-white">
                     <h3>Add Medical Record for {{ pet.name }}</h3>
                 </div>
                 <div class="card-body">
                     <form method="post">
                         {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
                         <div class="mb-3">
-                            <label class="form-label">Visit Date</label>
-                            <input type="date" name="visit_date" class="form-control" required>
+                            <label class="form-label">Visit Date *</label>
+                            {{ form.visit_date }}
+                            {% if form.visit_date.errors %}
+                                <div class="text-danger small">{{ form.visit_date.errors }}</div>
+                            {% endif %}
                         </div>
+
                         <div class="mb-3">
                             <label class="form-label">Veterinarian</label>
-                            <select name="vet_id" class="form-select">
-                                <option value="">Select Vet (Optional)</option>
-                                {% for vet in vets %}
-                                <option value="{{ vet.vet_id }}">{{ vet.full_name }}</option>
-                                {% endfor %}
-                            </select>
+                            {{ form.vet }}
+                            {% if form.vet.errors %}
+                                <div class="text-danger small">{{ form.vet.errors }}</div>
+                            {% endif %}
+                            <small class="text-muted">Optional - select the attending veterinarian</small>
                         </div>
+
                         <div class="mb-3">
-                            <label class="form-label">Diagnosis</label>
-                            <textarea name="diagnosis" class="form-control" rows="3" required></textarea>
+                            <label class="form-label">Diagnosis *</label>
+                            {{ form.diagnosis }}
+                            {% if form.diagnosis.errors %}
+                                <div class="text-danger small">{{ form.diagnosis.errors }}</div>
+                            {% endif %}
                         </div>
+
                         <div class="mb-3">
-                            <label class="form-label">Treatment</label>
-                            <textarea name="treatment" class="form-control" rows="3" required></textarea>
+                            <label class="form-label">Treatment *</label>
+                            {{ form.treatment }}
+                            {% if form.treatment.errors %}
+                                <div class="text-danger small">{{ form.treatment.errors }}</div>
+                            {% endif %}
                         </div>
+
                         <div class="mb-3">
                             <label class="form-label">Weight (kg)</label>
-                            <input type="number" step="0.01" name="weight" class="form-control">
+                            {{ form.weight }}
+                            {% if form.weight.errors %}
+                                <div class="text-danger small">{{ form.weight.errors }}</div>
+                            {% endif %}
                         </div>
+
                         <div class="mb-3">
                             <label class="form-label">Notes</label>
-                            <textarea name="notes" class="form-control" rows="2"></textarea>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger small">{{ form.notes.errors }}</div>
+                            {% endif %}
                         </div>
+
                         <div class="text-end">
                             <a href="{% url 'pet_detail' pet.pet_id %}" class="btn btn-secondary">Cancel</a>
                             <button type="submit" class="btn btn-primary">Save Record</button>

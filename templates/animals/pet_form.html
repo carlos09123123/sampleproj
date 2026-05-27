@@ -11,72 +11,99 @@
                 <div class="card-body">
                     <form method="post">
                         {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Name *</label>
-                                <input type="text" name="name" class="form-control" value="{{ pet.name|default:'' }}" required>
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                    <div class="text-danger small">{{ form.name.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Species *</label>
-                                <select name="species" class="form-select" required>
-                                    {% for value, label in species_choices %}
-                                    <option value="{{ value }}" {% if pet.species == value %}selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
+                                {{ form.species }}
+                                {% if form.species.errors %}
+                                    <div class="text-danger small">{{ form.species.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Breed</label>
-                                <input type="text" name="breed" class="form-control" value="{{ pet.breed|default:'' }}">
+                                {{ form.breed }}
+                                {% if form.breed.errors %}
+                                    <div class="text-danger small">{{ form.breed.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Age (months) *</label>
-                                <input type="number" name="age" class="form-control" value="{{ pet.age|default:'' }}" required>
+                                {{ form.age }}
+                                {% if form.age.errors %}
+                                    <div class="text-danger small">{{ form.age.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Sex *</label>
-                                <select name="sex" class="form-select" required>
-                                    {% for value, label in sex_choices %}
-                                    <option value="{{ value }}" {% if pet.sex == value %}selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
+                                {{ form.sex }}
+                                {% if form.sex.errors %}
+                                    <div class="text-danger small">{{ form.sex.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Size *</label>
-                                <select name="size" class="form-select" required>
-                                    {% for value, label in size_choices %}
-                                    <option value="{{ value }}" {% if pet.size == value %}selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
+                                {{ form.size }}
+                                {% if form.size.errors %}
+                                    <div class="text-danger small">{{ form.size.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Color *</label>
-                                <input type="text" name="color" class="form-control" value="{{ pet.color|default:'' }}" required>
+                                {{ form.color }}
+                                {% if form.color.errors %}
+                                    <div class="text-danger small">{{ form.color.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Status *</label>
-                                <select name="status" class="form-select" required>
-                                    {% for value, label in status_choices %}
-                                    <option value="{{ value }}" {% if pet.status == value %}selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
+                                {{ form.status }}
+                                {% if form.status.errors %}
+                                    <div class="text-danger small">{{ form.status.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
-                                <div class="form-check">
-                                    <input type="checkbox" name="vaccination_status" class="form-check-input" {% if pet.vaccination_status %}checked{% endif %}>
+                                <div class="form-check mt-4">
+                                    {{ form.vaccination_status }}
                                     <label class="form-check-label">Vaccinated</label>
                                 </div>
+                                {% if form.vaccination_status.errors %}
+                                    <div class="text-danger small">{{ form.vaccination_status.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
-                                <div class="form-check">
-                                    <input type="checkbox" name="spay_neuter_status" class="form-check-input" {% if pet.spay_neuter_status %}checked{% endif %}>
+                                <div class="form-check mt-4">
+                                    {{ form.spay_neuter_status }}
                                     <label class="form-check-label">Spayed/Neutered</label>
                                 </div>
+                                {% if form.spay_neuter_status.errors %}
+                                    <div class="text-danger small">{{ form.spay_neuter_status.errors }}</div>
+                                {% endif %}
                             </div>
                             <div class="col-12 mb-3">
                                 <label class="form-label">Medical Notes</label>
-                                <textarea name="medical_notes" class="form-control" rows="3">{{ pet.medical_notes|default:'' }}</textarea>
+                                {{ form.medical_notes }}
+                                {% if form.medical_notes.errors %}
+                                    <div class="text-danger small">{{ form.medical_notes.errors }}</div>
+                                {% endif %}
                             </div>
                         </div>
+
                         <div class="text-end">
                             <a href="{% url 'pet_list' %}" class="btn btn-secondary">Cancel</a>
                             <button type="submit" class="btn btn-primary">Save Pet</button>

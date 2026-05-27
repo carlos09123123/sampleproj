@@ -6,63 +6,87 @@ from .models import Pet, Veterinary, MedicalRecord, Vaccination
 
 
 class PetForm(forms.ModelForm):
-    """Form for creating and editing pets - Matches pet_add/pet_edit views"""
+    """Form for creating and editing pets"""
 
-    # Boolean fields need to handle 'on' value from checkboxes
-    vaccination_status = forms.BooleanField(required=False,
-                                            widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}))
-    spay_neuter_status = forms.BooleanField(required=False,
-                                            widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}))
+    # Boolean fields with Bootstrap styling
+    vaccination_status = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'})
+    )
+    spay_neuter_status = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'})
+    )
 
     class Meta:
         model = Pet
         fields = [
-            'name', 'species', 'breed', 'birth_date', 'age', 'sex',
+            'name', 'species', 'breed', 'age', 'sex',
             'size', 'color', 'vaccination_status', 'spay_neuter_status',
-            'medical_notes', 'status', 'photo'
+            'medical_notes', 'status'
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter pet name'}),
             'species': forms.Select(attrs={'class': 'form-control'}),
             'breed': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., Labrador, Persian'}),
-            'birth_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'age': forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'placeholder': 'Age in months'}),
             'sex': forms.Select(attrs={'class': 'form-control'}),
             'size': forms.Select(attrs={'class': 'form-control'}),
             'color': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., Brown, White, Black'}),
             'medical_notes': forms.Textarea(
-                attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Any medical conditions or notes...'}),
+                attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Medical notes...'}),
             'status': forms.Select(attrs={'class': 'form-control'}),
-            'photo': forms.FileInput(attrs={'class': 'form-control'}),
-        }
-        help_texts = {
-            'birth_date': 'Use either birth date OR age (not both)',
-            'age': 'Age in months (if birth date not provided)',
         }
 
-    def clean(self):
-        cleaned_data = super().clean()
-        birth_date = cleaned_data.get('birth_date')
-        age = cleaned_data.get('age')
+    def clean_name(self):
+        name = self.cleaned_data.get('name')
+        if name and len(name.strip()) < 2:
+            raise ValidationError("Pet name must be at least 2 characters.")
+        return name.strip()
 
-        # Validate that either birth_date or age is provided, but not both
-        if not birth_date and age is None:
-            raise ValidationError("Please provide either birth date or age.")
+    def clean_age(self):
+        age = self.cleaned_data.get('age')
+        if age is not None and age < 0:
+            raise ValidationError("Age cannot be negative.")
+        return age
 
-        if birth_date and age is not None:
-            raise ValidationError("Please provide either birth date OR age, not both.")
 
-        # Validate birth_date is not in the future
-        if birth_date and birth_date > date.today():
-            raise ValidationError("Birth date cannot be in the future.")
+class PetSearchForm(forms.Form):
+    """Form for searching/filtering pets"""
 
-        return cleaned_data
+    name = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Search by name...'})
+    )
+    species = forms.ChoiceField(
+        required=False,
+        choices=[('', 'All Species')] + list(Pet.SPECIES_CHOICES),
+        widget=forms.Select(attrs={'class': 'form-control'})
+    )
+    status = forms.ChoiceField(
+        required=False,
+        choices=[('', 'All Statuses')] + list(Pet.STATUS_CHOICES),
+        widget=forms.Select(attrs={'class': 'form-control'})
+    )
+    size = forms.ChoiceField(
+        required=False,
+        choices=[('', 'All Sizes')] + list(Pet.SIZE_CHOICES),
+        widget=forms.Select(attrs={'class': 'form-control'})
+    )
+    sex = forms.ChoiceField(
+        required=False,
+        choices=[('', 'All')] + list(Pet.SEX_CHOICES),
+        widget=forms.Select(attrs={'class': 'form-control'})
+    )
 
 
 class VeterinaryForm(forms.ModelForm):
-    """Form for creating and editing veterinarians - Matches vet_add view"""
+    """Form for creating and editing veterinarians"""
 
-    is_accredited = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}))
+    is_accredited = forms.BooleanField(
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'})
+    )
 
     class Meta:
         model = Veterinary
@@ -70,7 +94,7 @@ class VeterinaryForm(forms.ModelForm):
         widgets = {
             'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Dr. John Doe'}),
             'clinic_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Clinic name'}),
-            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '(123) 456-7890'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+63 XXX XXX XXXX'}),
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'vet@example.com'}),
             'license_no': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'License number'}),
         }
@@ -101,7 +125,7 @@ class VeterinaryForm(forms.ModelForm):
 
 
 class MedicalRecordForm(forms.ModelForm):
-    """Form for creating medical records - Matches medical_add view"""
+    """Form for creating medical records"""
 
     visit_date = forms.DateField(
         widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'})
@@ -133,7 +157,7 @@ class MedicalRecordForm(forms.ModelForm):
 
 
 class QuickMedicalForm(forms.Form):
-    """Quick medical record form - Matches add_medical_record_quick view"""
+    """Quick medical record form for veterinarians"""
 
     pet = forms.ModelChoiceField(
         queryset=Pet.objects.all().order_by('name'),
@@ -174,7 +198,7 @@ class QuickMedicalForm(forms.Form):
 
 
 class VaccinationForm(forms.ModelForm):
-    """Form for creating vaccinations - Matches vaccination_add view"""
+    """Form for creating vaccinations"""
 
     vaccination_date = forms.DateField(
         widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'})
@@ -209,7 +233,7 @@ class VaccinationForm(forms.ModelForm):
 
 
 class QuarantineForm(forms.ModelForm):
-    """Form for quarantining a pet - Matches quarantine_pet view"""
+    """Form for quarantining a pet"""
 
     quarantine_end_date = forms.DateField(
         required=False,
@@ -236,7 +260,7 @@ class QuarantineForm(forms.ModelForm):
 
 
 class ReleaseQuarantineForm(forms.Form):
-    """Form for releasing from quarantine - Enhanced version"""
+    """Form for releasing from quarantine"""
 
     new_status = forms.ChoiceField(
         choices=[('Available', 'Available'), ('Medical', 'Medical'), ('Fostered', 'Fostered')],
@@ -252,7 +276,7 @@ class ReleaseQuarantineForm(forms.Form):
 
 
 class MedicalRecordFilterForm(forms.Form):
-    """Form for filtering medical records - Matches medical_record_list view"""
+    """Form for filtering medical records"""
 
     search = forms.CharField(
         required=False,
@@ -274,37 +298,8 @@ class MedicalRecordFilterForm(forms.Form):
     )
 
 
-class PetSearchForm(forms.Form):
-    """Form for searching/filtering pets - For pet_list view"""
-
-    name = forms.CharField(
-        required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Search by name'})
-    )
-    species = forms.ChoiceField(
-        required=False,
-        choices=[('', 'All Species')] + list(Pet.SPECIES_CHOICES),
-        widget=forms.Select(attrs={'class': 'form-control'})
-    )
-    status = forms.ChoiceField(
-        required=False,
-        choices=[('', 'All Statuses')] + list(Pet.STATUS_CHOICES),
-        widget=forms.Select(attrs={'class': 'form-control'})
-    )
-    size = forms.ChoiceField(
-        required=False,
-        choices=[('', 'All Sizes')] + list(Pet.SIZE_CHOICES),
-        widget=forms.Select(attrs={'class': 'form-control'})
-    )
-    sex = forms.ChoiceField(
-        required=False,
-        choices=[('', 'All')] + list(Pet.SEX_CHOICES),
-        widget=forms.Select(attrs={'class': 'form-control'})
-    )
-
-
 class CSVImportForm(forms.Form):
-    """Form for bulk CSV import - Matches bulk_import_pets view"""
+    """Form for bulk CSV import"""
 
     csv_file = forms.FileField(
         label="CSV File",
